@@ -1,0 +1,86 @@
+name: Build WaveViz
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Crear instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $env:WAVEVIZ_VERSION = "${{ github.ref_type == 'tag' && github.ref_name || '1.0.0' }}".TrimStart('v')
+          & $iscc installer\windows.iss
+          Compress-Archive -Path build\WaveViz_artefacts\Release\VST3\WaveViz.vst3, build\WaveViz_artefacts\Release\Standalone\WaveViz.exe -DestinationPath dist\WaveViz-Windows-manual.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WaveViz-Windows
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Crear instalador .pkg
+        run: |
+          VERSION="${{ github.ref_type == 'tag' && github.ref_name || '1.0.0' }}"; VERSION="${VERSION#v}"
+          A=build/WaveViz_artefacts/Release
+          ROOT=pkgroot
+          mkdir -p "$ROOT/Library/Audio/Plug-Ins/VST3" "$ROOT/Library/Audio/Plug-Ins/Components" "$ROOT/Applications" dist
+          cp -R "$A/VST3/WaveViz.vst3"      "$ROOT/Library/Audio/Plug-Ins/VST3/"
+          cp -R "$A/AU/WaveViz.component"   "$ROOT/Library/Audio/Plug-Ins/Components/"
+          cp -R "$A/Standalone/WaveViz.app" "$ROOT/Applications/"
+          for b in "$ROOT"/Library/Audio/Plug-Ins/*/* "$ROOT/Applications/WaveViz.app"; do codesign --force --deep -s - "$b"; done
+          pkgbuild --analyze --root "$ROOT" components.plist
+          n=$(/usr/libexec/PlistBuddy -c "Print" components.plist | grep -c "BundleIsRelocatable")
+          for i in $(seq 0 $((n-1))); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" components.plist; done
+          pkgbuild --root "$ROOT" --component-plist components.plist --identifier com.lucas.waveviz \
+                   --version "$VERSION" --install-location / dist/WaveViz-macOS.pkg
+          (cd "$A" && zip -qry "$GITHUB_WORKSPACE/dist/WaveViz-macOS-manual.zip" VST3/WaveViz.vst3 AU/WaveViz.component Standalone/WaveViz.app)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WaveViz-macOS
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ windows, macos ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
