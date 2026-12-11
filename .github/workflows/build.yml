@@ -58,8 +58,18 @@ jobs:
           for b in "$ROOT"/Library/Audio/Plug-Ins/*/* "$ROOT/Applications/WaveViz.app"; do codesign --force --deep -s - "$b"; done
           # Que el instalador no "reubique" los bundles
           pkgbuild --analyze --root "$ROOT" components.plist
-          n=$(/usr/libexec/PlistBuddy -c "Print" components.plist | grep -c "BundleIsRelocatable")
-          for i in $(seq 0 $((n-1))); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" components.plist; done
+          python3 - <<'PY'
+          import plistlib
+          def fix(x):
+              if isinstance(x, dict):
+                  if "BundleIsRelocatable" in x: x["BundleIsRelocatable"] = False
+                  for v in x.values(): fix(v)
+              elif isinstance(x, list):
+                  for v in x: fix(v)
+          with open("components.plist", "rb") as f: data = plistlib.load(f)
+          fix(data)
+          with open("components.plist", "wb") as f: plistlib.dump(data, f)
+          PY
           pkgbuild --root "$ROOT" --component-plist components.plist --identifier com.lucas.waveviz \
                    --version "$VERSION" --install-location / dist/WaveViz-macOS.pkg
           (cd "$A" && zip -qry "$GITHUB_WORKSPACE/dist/WaveViz-macOS-manual.zip" VST3/WaveViz.vst3 AU/WaveViz.component Standalone/WaveViz.app)
