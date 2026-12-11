@@ -145,6 +145,8 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
 
     updateStyle();
     updateFrameVisibility();
+    if ((bool) proc.apvts.state.getProperty ("cleanMode", false))
+        setCleanMode (true);   // el proyecto se guardó en modo Limpio
     startTimerHz (60);
 }
 
@@ -165,6 +167,7 @@ juce::Array<juce::Component*> WaveVizEditor::controls()
 void WaveVizEditor::setCleanMode (bool shouldBeClean)
 {
     cleanMode = shouldBeClean;
+    proc.apvts.state.setProperty ("cleanMode", cleanMode, nullptr);
     for (auto* c : controls())
         c->setVisible (! cleanMode);
     resized();
