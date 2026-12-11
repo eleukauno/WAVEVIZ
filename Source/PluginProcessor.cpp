@@ -50,6 +50,15 @@ static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { "boxes", 1 }, "Lane Boxes", true));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "bgopacity", 1 }, "Background Opacity",
                                                        NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.6f));
+
+    // Vista y marco del video/imagen
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "view", 1 }, "View",
+                                                        StringArray { "Visual + Media", "Visual only", "Media only" }, 0));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "framestyle", 1 }, "Frame Style",
+                                                        StringArray { "Ornamental", "Lines", "Double line", "Corners", "Neon", "None" }, 0));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "framewidth", 1 }, "Frame Width",
+                                                       NormalisableRange<float> (1.0f, 24.0f, 0.5f, 0.6f), 3.0f,
+                                                       AudioParameterFloatAttributes().withLabel ("px")));
     return layout;
 }
 

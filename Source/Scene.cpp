@@ -619,11 +619,11 @@ void SpectrumAnalyzer::analyse (WaveLane& lane, const float* samples, double sam
 }
 
 //==============================================================================
-void Scene::drawOrnamentalFrame (juce::Graphics& g, juce::Rectangle<float> r, float b, float glowAmount, juce::Colour glowCol)
+void Scene::drawOrnamentalFrame (juce::Graphics& g, juce::Rectangle<float> r, float b, float glowAmount, juce::Colour glowCol, juce::Colour base)
 {
     using namespace juce;
 
-    const Colour light (0xffe9e6ef), mid (0xffa29dac), dark (0xff4a4652);
+    const Colour light = base, mid = base.darker (0.45f), dark = base.darker (2.0f);
     const float lw = jmax (1.0f, b / 16.0f);
 
     // Banda metálica del marco
@@ -689,5 +689,78 @@ void Scene::drawOrnamentalFrame (juce::Graphics& g, juce::Rectangle<float> r, fl
     {
         ornament ({ r.getX() + off,     r.getCentreY() }, small);
         ornament ({ r.getRight() - off, r.getCentreY() }, small);
+    }
+}
+
+//==============================================================================
+float Scene::frameBorder (const FrameLook& f, float scale)
+{
+    const float w = jmax (1.0f, f.width) * scale;
+    switch (f.style)
+    {
+        case FrameLook::ornamental: return 16.0f * scale;
+        case FrameLook::lines:      return w;
+        case FrameLook::doubleLine: return w * 3.0f;
+        case FrameLook::corners:    return 0.0f;
+        case FrameLook::neon:       return 8.0f * scale + w;
+        default:                    return 0.0f;
+    }
+}
+
+void Scene::drawMediaFrame (Graphics& g, Rectangle<float> outer, const FrameLook& f, float scale)
+{
+    const float w = jmax (1.0f, f.width) * scale;
+    const Colour col = f.colour.interpolatedWith (f.glowColour, jlimit (0.0f, 1.0f, f.glow) * 0.8f);
+
+    switch (f.style)
+    {
+        case FrameLook::ornamental:
+            drawOrnamentalFrame (g, outer.reduced (2.0f * scale), 16.0f * scale, f.glow, f.glowColour, f.colour);
+            break;
+
+        case FrameLook::lines:
+            g.setColour (col);
+            g.drawRect (outer, w);
+            break;
+
+        case FrameLook::doubleLine:
+            g.setColour (col);
+            g.drawRect (outer, w);
+            g.drawRect (outer.reduced (w * 2.0f), jmax (1.0f, w * 0.6f));
+            break;
+
+        case FrameLook::corners:
+        {
+            const float len = jmin (outer.getWidth(), outer.getHeight()) * 0.2f;
+            g.setColour (col);
+            const auto r = outer;
+            // Cuatro esquinas en L
+            g.fillRect (r.getX(), r.getY(), len, w);                         g.fillRect (r.getX(), r.getY(), w, len);
+            g.fillRect (r.getRight() - len, r.getY(), len, w);               g.fillRect (r.getRight() - w, r.getY(), w, len);
+            g.fillRect (r.getX(), r.getBottom() - w, len, w);                g.fillRect (r.getX(), r.getBottom() - len, w, len);
+            g.fillRect (r.getRight() - len, r.getBottom() - w, len, w);      g.fillRect (r.getRight() - w, r.getBottom() - len, w, len);
+            break;
+        }
+
+        case FrameLook::neon:
+        {
+            const float pad = 8.0f * scale;
+            const auto line = outer.reduced (pad + w * 0.5f);
+            Path p;
+            p.addRoundedRectangle (line, 2.0f * scale);
+            for (int k = 3; k >= 1; --k)
+            {
+                g.setColour (col.withAlpha (0.12f + 0.1f * f.glow));
+                g.strokePath (p, PathStrokeType (w + (float) k * 4.0f * scale));
+            }
+            g.setColour (col);
+            g.strokePath (p, PathStrokeType (w));
+            g.setColour (Colours::white.withAlpha (0.5f));
+            g.strokePath (p, PathStrokeType (jmax (1.0f, w * 0.35f)));
+            break;
+        }
+
+        default:
+            break;
     }
 }

@@ -45,10 +45,12 @@ private:
     static const juce::StringArray& styleParamIds();
 
     WaveVizProcessor& proc;
-    int idealHeight = 500;
+    int idealHeight = 640;
 
-    juce::Label title, themeLabel, colourLabel;
-    juce::ComboBox themeBox, colourModeBox;
+    juce::Label title, themeLabel, colourLabel, frameTitle, frameStyleLabel, frameWidthLabel;
+    juce::ComboBox themeBox, colourModeBox, frameStyleBox;
+    std::unique_ptr<SwatchButton> frameSwatch;
+    juce::Slider frameWidthSlider;
     juce::OwnedArray<SwatchButton> swatches;
     juce::OwnedArray<juce::Label> sliderLabels;
     juce::OwnedArray<juce::Slider> sliders;
@@ -60,7 +62,8 @@ private:
     using ComboAtt  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
     using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAtt = juce::AudioProcessorValueTreeState::ButtonAttachment;
-    std::unique_ptr<ComboAtt> themeAtt, colourModeAtt;
+    std::unique_ptr<ComboAtt> themeAtt, colourModeAtt, frameStyleAtt;
+    std::unique_ptr<SliderAtt> frameWidthAtt;
     juce::OwnedArray<SliderAtt> sliderAtts;
     juce::OwnedArray<ButtonAtt> toggleAtts;
 

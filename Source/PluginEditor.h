@@ -4,7 +4,6 @@
 #include "PluginProcessor.h"
 #include "MediaFrame.h"
 #include "Scene.h"
-#include "Recorder.h"
 #include "StylePanel.h"
 
 class WaveformView : public juce::Component, public juce::SettableTooltipClient
@@ -46,6 +45,9 @@ private:
     void refreshReactSources();
     const WaveVizProcessor* findReactSource() const;
     juce::Colour accentColour() const;
+    Scene::FrameLook currentFrameLook (float glow) const;
+    void updateFrameVisibility();
+    void fillFrame();
 
     void chooseMedia();
     void loadMedia (const juce::File&);
@@ -54,16 +56,12 @@ private:
     void setCleanMode (bool);
     juce::Array<juce::Component*> controls();
 
-    void toggleRecording();
-    juce::Rectangle<float> exportFrameRect (juce::Rectangle<int> canvas, bool withReaction) const;
     juce::Rectangle<float> applyReaction (juce::Rectangle<float> base) const;
-    void renderExport (juce::Graphics&, juce::Rectangle<int> canvas, int pass);
 
     WaveVizProcessor& proc;
     WaveformView view;
     MediaFrame frame;
     SpectrumAnalyzer analyzer;
-    VideoRecorder recorder;
     StylePanel stylePanel;
     juce::Viewport styleViewport;
     std::vector<float> scratch, scratch2;
@@ -79,19 +77,19 @@ private:
     juce::Image bgImage;
 
     juce::TextEditor nameEditor;
-    juce::ComboBox modeBox, layoutBox, colourBox, reactFxBox, reactSourceBox, formatBox;
+    juce::ComboBox modeBox, layoutBox, colourBox, reactFxBox, reactSourceBox, viewBox;
     juce::Slider windowSlider, zoomSlider, reactSlider;
-    juce::Label windowLabel, zoomLabel, reactLabel, statusLabel;
+    juce::Label windowLabel, zoomLabel, reactLabel;
     juce::ToggleButton freezeButton { "Freeze" }, syncButton { "Sync video" }, showFrameButton { "Marco" };
-    juce::TextButton mediaButton { "Media..." }, clearMediaButton { "Quitar" }, recButton { "REC" },
-                     styleButton { "Estilo" }, cleanButton { "Limpio" };
+    juce::TextButton mediaButton { "Media..." }, clearMediaButton { "Quitar" },
+                     styleButton { "Estilo" }, cleanButton { "Limpio" }, fillFrameButton { "Llenar" };
     std::unique_ptr<juce::FileChooser> chooser;
     juce::TooltipWindow tooltips { this, 600 };
 
     using ComboAtt  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
     using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAtt = juce::AudioProcessorValueTreeState::ButtonAttachment;
-    std::unique_ptr<ComboAtt> modeAtt, layoutAtt, colourAtt, reactFxAtt;
+    std::unique_ptr<ComboAtt> modeAtt, layoutAtt, colourAtt, reactFxAtt, viewAtt;
     std::unique_ptr<SliderAtt> windowAtt, zoomAtt, reactAtt;
     std::unique_ptr<ButtonAtt> freezeAtt, syncAtt;
 

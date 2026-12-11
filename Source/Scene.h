@@ -71,9 +71,32 @@ namespace Scene
     // Mapa de calor del espectrograma, v 0..1
     juce::Colour heatColour (float v, juce::Colour laneColour, const SceneStyle&);
 
-    // Marco plateado con ornamentos (original), en cualquier tamaño
+    // Marco plateado con ornamentos (original), en cualquier tamaño y color
     void drawOrnamentalFrame (juce::Graphics&, juce::Rectangle<float> outer, float borderPx,
-                              float glow, juce::Colour glowColour);
+                              float glow, juce::Colour glowColour, juce::Colour base = juce::Colour (0xffe9e6ef));
+
+    // Marco del video/imagen: estilo, color y grosor
+    struct FrameLook
+    {
+        enum Style { ornamental = 0, lines, doubleLine, corners, neon, none };
+        int style = ornamental;
+        juce::Colour colour { 0xffe9e6ef };
+        float width = 3.0f;           // grosor de línea en px (a escala 1)
+        float glow = 0.0f;            // 0..1, reacción al ritmo
+        juce::Colour glowColour { 0xffff4fa3 };
+
+        bool operator== (const FrameLook& o) const
+        {
+            return style == o.style && colour == o.colour && width == o.width
+                && std::abs (glow - o.glow) < 0.01f && glowColour == o.glowColour;
+        }
+        bool operator!= (const FrameLook& o) const { return ! operator== (o); }
+    };
+
+    // Cuánto ocupa el borde hacia adentro (donde empieza la imagen), en px
+    float frameBorder (const FrameLook&, float scale);
+    // Dibuja el marco alrededor de 'outer' (la imagen va en outer.reduced (frameBorder))
+    void drawMediaFrame (juce::Graphics&, juce::Rectangle<float> outer, const FrameLook&, float scale);
 }
 
 // FFT de 4096 puntos con bandas logarítmicas, suavizado y picos.

@@ -127,7 +127,7 @@ void MediaFrame::updateVideo (bool syncToHost, bool hostPlaying, double hostTime
 
 void MediaFrame::resized()
 {
-    const auto inner = getLocalBounds().reduced (border);
+    const auto inner = getLocalBounds().reduced (getBorder());
    #if WAVEVIZ_HAS_VIDEO
     if (video != nullptr)
         video->setBounds (inner);
@@ -160,7 +160,7 @@ void MediaFrame::mouseUp (const juce::MouseEvent&)
 void MediaFrame::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    const auto inner = bounds.reduced ((float) border);
+    const auto inner = bounds.reduced ((float) getBorder());
 
     // Contenido
     g.setColour (juce::Colour (0xff0d0a10));
@@ -178,15 +178,17 @@ void MediaFrame::paint (juce::Graphics& g)
                           inner.toNearestInt().reduced (8), juce::Justification::centred, 3);
     }
 
-    drawFrame (g, bounds.reduced (2.0f), (float) border, glow, glowColour);
+    Scene::drawMediaFrame (g, bounds, look, 1.0f);
 }
 
-void MediaFrame::setGlow (float amount, juce::Colour colour)
+void MediaFrame::setLook (const Scene::FrameLook& newLook)
 {
-    if (std::abs (amount - glow) < 0.01f && colour == glowColour)
+    if (newLook == look)
         return;
-    glow = amount;
-    glowColour = colour;
+    const bool borderChanged = Scene::frameBorder (newLook, 1.0f) != Scene::frameBorder (look, 1.0f);
+    look = newLook;
+    if (borderChanged)
+        resized();
     repaint();
 }
 
@@ -206,9 +208,4 @@ double MediaFrame::getVideoDuration() const
         return video->getVideoDuration();
    #endif
     return 0.0;
-}
-
-void MediaFrame::drawFrame (juce::Graphics& g, juce::Rectangle<float> r, float b, float glowAmount, juce::Colour glowCol)
-{
-    Scene::drawOrnamentalFrame (g, r, b, glowAmount, glowCol);
 }

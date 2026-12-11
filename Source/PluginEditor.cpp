@@ -3,7 +3,6 @@
 namespace
 {
     const juce::Colour panelCol { 0xff1b1722 };
-    const juce::Colour recRed   { 0xffef4444 };
 
     float param (juce::AudioProcessorValueTreeState& s, const char* id)
     {
@@ -13,7 +12,7 @@ namespace
 
 //==============================================================================
 WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), recorder (p), stylePanel (p)
+    : AudioProcessorEditor (&p), proc (p), stylePanel (p)
 {
     scratch.resize ((size_t) WaveVizProcessor::ringSize);
     scratch2.resize ((size_t) WaveVizProcessor::ringSize);
@@ -41,7 +40,8 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     styleCombo (colourBox,  { "Pink", "Cyan", "Magenta", "Lime", "Orange", "White", "Red", "Purple", "Gold", "Custom" });
     styleCombo (reactFxBox, { "Off", "Pulse", "Shake", "Pulse + Shake" });
     styleCombo (reactSourceBox, {});
-    styleCombo (formatBox,  { "Vertical 9:16", "Horizontal 16:9", "Cuadrado 1:1" });
+    styleCombo (viewBox,    { "Visual + Media", "Solo visual", "Solo media" });
+    viewBox.setTooltip ("Mostrar todo, solo la onda o solo el video/imagen (para usar dos WaveViz distintos)");
     colourBox.setTooltip ("Color de esta pista. 'Custom' usa el color elegido en Estilo > Pista");
 
     reactSourceBox.setTooltip ("Qué pista hace reaccionar al marco (ideal: la del kick o el 808)");
@@ -52,8 +52,6 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     };
     refreshReactSources();
 
-    formatBox.setSelectedItemIndex ((int) proc.apvts.state.getProperty ("exportFormat", 0), juce::dontSendNotification);
-    formatBox.onChange = [this] { proc.apvts.state.setProperty ("exportFormat", formatBox.getSelectedItemIndex(), nullptr); };
 
     nameEditor.setText (proc.getTrackName(), false);
     nameEditor.setJustification (juce::Justification::centredLeft);
@@ -74,13 +72,11 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     windowLabel.setText ("Tiempo", juce::dontSendNotification);
     zoomLabel.setText ("Zoom", juce::dontSendNotification);
     reactLabel.setText ("Reacción", juce::dontSendNotification);
-    for (auto* l : { &windowLabel, &zoomLabel, &reactLabel, &statusLabel })
+    for (auto* l : { &windowLabel, &zoomLabel, &reactLabel })
     {
         l->setColour (juce::Label::textColourId, Scene::text);
         addAndMakeVisible (*l);
     }
-    statusLabel.setFont (juce::FontOptions (12.0f));
-    statusLabel.setMinimumHorizontalScale (0.6f);
 
     for (auto* b : { &freezeButton, &syncButton, &showFrameButton })
     {
@@ -94,19 +90,15 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     showFrameButton.onClick = [this]
     {
         proc.apvts.state.setProperty ("frameVisible", showFrameButton.getToggleState(), nullptr);
-        frame.setVisible (showFrameButton.getToggleState());
+        updateFrameVisibility();
     };
-    frame.setVisible (showFrameButton.getToggleState());
 
-    for (auto* b : { &mediaButton, &clearMediaButton, &recButton, &styleButton, &cleanButton })
+    for (auto* b : { &mediaButton, &clearMediaButton, &styleButton, &cleanButton, &fillFrameButton })
     {
         b->setColour (juce::TextButton::buttonColourId, panelCol.brighter (0.12f));
         b->setColour (juce::TextButton::textColourOffId, Scene::text);
         addAndMakeVisible (*b);
     }
-    recButton.setColour (juce::TextButton::textColourOffId, recRed);
-    recButton.setTooltip ("Graba lo que se ve + el audio de esta pista a mp4 (poné WaveViz en el master)");
-    recButton.onClick = [this] { toggleRecording(); };
 
     styleButton.setClickingTogglesState (true);
     styleButton.setColour (juce::TextButton::buttonOnColourId, Scene::accent);
@@ -122,6 +114,8 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     cleanButton.onClick = [this] { setCleanMode (true); };
 
     mediaButton.onClick = [this] { chooseMedia(); };
+    fillFrameButton.setTooltip ("Agranda el marco para que ocupe toda la visual");
+    fillFrameButton.onClick = [this] { fillFrame(); };
     clearMediaButton.onClick = [this]
     {
         frame.clearMedia();
@@ -139,6 +133,7 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
     reactAtt   = std::make_unique<SliderAtt> (proc.apvts, "react",     reactSlider);
     freezeAtt  = std::make_unique<ButtonAtt> (proc.apvts, "freeze",    freezeButton);
     syncAtt    = std::make_unique<ButtonAtt> (proc.apvts, "videosync", syncButton);
+    viewAtt    = std::make_unique<ComboAtt>  (proc.apvts, "view",      viewBox);
 
     setResizable (true, true);
     setResizeLimits (1000, 440, 3200, 1800);
@@ -149,22 +144,22 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
         loadMedia (saved);
 
     updateStyle();
+    updateFrameVisibility();
     startTimerHz (60);
 }
 
 WaveVizEditor::~WaveVizEditor()
 {
     stopTimer();
-    recorder.stop();
 }
 
 //==============================================================================
 juce::Array<juce::Component*> WaveVizEditor::controls()
 {
-    return { &nameEditor, &modeBox, &layoutBox, &colourBox, &reactFxBox, &reactSourceBox, &formatBox,
-             &windowSlider, &zoomSlider, &reactSlider, &windowLabel, &zoomLabel, &reactLabel, &statusLabel,
-             &freezeButton, &syncButton, &showFrameButton, &mediaButton, &clearMediaButton, &recButton,
-             &styleButton, &cleanButton };
+    return { &nameEditor, &modeBox, &layoutBox, &colourBox, &reactFxBox, &reactSourceBox,
+             &windowSlider, &zoomSlider, &reactSlider, &windowLabel, &zoomLabel, &reactLabel,
+             &freezeButton, &syncButton, &showFrameButton, &mediaButton, &clearMediaButton,
+             &styleButton, &cleanButton, &viewBox, &fillFrameButton };
 }
 
 void WaveVizEditor::setCleanMode (bool shouldBeClean)
@@ -174,6 +169,36 @@ void WaveVizEditor::setCleanMode (bool shouldBeClean)
         c->setVisible (! cleanMode);
     resized();
     repaint();
+}
+
+Scene::FrameLook WaveVizEditor::currentFrameLook (float glow) const
+{
+    Scene::FrameLook f;
+    f.style  = (int) proc.apvts.getRawParameterValue ("framestyle")->load();
+    f.width  = proc.apvts.getRawParameterValue ("framewidth")->load();
+    f.colour = juce::Colour::fromString (proc.apvts.state.getProperty ("frameColour", "ffe9e6ef").toString());
+    f.glow = glow;
+    f.glowColour = accentColour();
+    return f;
+}
+
+void WaveVizEditor::updateFrameVisibility()
+{
+    const bool visualOnly = (int) param (proc.apvts, "view") == 1;
+    const bool shouldShow = showFrameButton.getToggleState() && ! visualOnly;
+    if (frame.isVisible() != shouldShow)
+        frame.setVisible (shouldShow);
+}
+
+void WaveVizEditor::fillFrame()
+{
+    auto& s = proc.apvts.state;
+    s.setProperty ("frameX", 0.02, nullptr);
+    s.setProperty ("frameY", 0.02, nullptr);
+    s.setProperty ("frameW", 0.96, nullptr);
+    s.setProperty ("frameH", 0.96, nullptr);
+    showFrameButton.setToggleState (true, juce::sendNotification);
+    placeFrameFromState();
 }
 
 juce::Colour WaveVizEditor::accentColour() const
@@ -490,7 +515,7 @@ void WaveVizEditor::updateReactive()
     }
 
     view.style.flash = r * 0.7f;
-    frame.setGlow (r, accentColour());
+    frame.setLook (currentFrameLook (r));
 
     if (frame.isVisible() && ! frame.isUserInteracting() && ! baseFrameBounds.isEmpty())
         frame.setBounds (applyReaction (baseFrameBounds.toFloat()).toNearestInt());
@@ -505,112 +530,21 @@ juce::Rectangle<float> WaveVizEditor::applyReaction (juce::Rectangle<float> base
 }
 
 //==============================================================================
-void WaveVizEditor::toggleRecording()
-{
-    if (recorder.getState() == VideoRecorder::State::recording)
-    {
-        recorder.stop();
-        return;
-    }
-    if (recorder.isBusy())
-        return;
-
-    VideoRecorder::VideoOverlay ov;
-    const auto fmt = (VideoRecorder::Format) juce::jmax (0, formatBox.getSelectedItemIndex());
-    const auto canvas = VideoRecorder::canvasFor (fmt);
-
-    if (frame.isVisible() && frame.isVideo())
-    {
-        const float s = (float) juce::jmin (canvas.getWidth(), canvas.getHeight()) / 700.0f;
-        ov.file = frame.getMediaFile();
-        ov.innerRect = exportFrameRect (canvas, false).reduced ((float) MediaFrame::border * s).toNearestInt();
-
-        const double dur = frame.getVideoDuration();
-        ov.startOffsetSeconds = param (proc.apvts, "videosync") > 0.5f && dur > 0.0
-                                    ? std::fmod (juce::jmax (0.0, proc.getHostTimeSeconds()), dur)
-                                    : frame.getVideoPosition();
-    }
-
-    const auto error = recorder.start (fmt, [this] (juce::Graphics& g, juce::Rectangle<int> c, int pass)
-                                            { renderExport (g, c, pass); }, ov);
-    if (error.isNotEmpty())
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "WaveViz", error);
-}
-
-juce::Rectangle<float> WaveVizEditor::exportFrameRect (juce::Rectangle<int> canvasInt, bool withReaction) const
-{
-    const auto canvas = canvasInt.toFloat();
-    const auto& s = proc.apvts.state;
-    const float fx = (float) s.getProperty ("frameX", 0.55);
-    const float fy = (float) s.getProperty ("frameY", 0.12);
-    const float fw = (float) s.getProperty ("frameW", 0.38);
-    const float fh = (float) s.getProperty ("frameH", 0.76);
-
-    // Misma posición relativa que en pantalla, conservando la forma del marco
-    const float aspect = baseFrameBounds.getWidth() > 0 ? (float) baseFrameBounds.getHeight() / (float) baseFrameBounds.getWidth() : 1.0f;
-    float w = fw * canvas.getWidth();
-    float h = w * aspect;
-    const float fit = juce::jmin (1.0f, canvas.getWidth() * 0.94f / w, canvas.getHeight() * 0.94f / h);
-    w *= fit;
-    h *= fit;
-
-    auto r = juce::Rectangle<float> (w, h).withCentre ({ (fx + fw * 0.5f) * canvas.getWidth(),
-                                                          (fy + fh * 0.5f) * canvas.getHeight() });
-    r = r.constrainedWithin (canvas);
-    return withReaction ? applyReaction (r) : r;
-}
-
-void WaveVizEditor::renderExport (juce::Graphics& g, juce::Rectangle<int> canvas, int pass)
-{
-    const float s = (float) juce::jmin (canvas.getWidth(), canvas.getHeight()) / 700.0f;
-    const float border = (float) MediaFrame::border * s;
-    const bool showFrame = frame.isVisible() && frame.hasMedia();
-
-    if (pass == 1)
-    {
-        if (showFrame)
-            Scene::drawOrnamentalFrame (g, exportFrameRect (canvas, false), border, 0.0f, {});
-        return;
-    }
-
-    auto style = view.style;
-    style.uiScale = s;
-    style.frozen = false;
-    g.fillAll (style.theme.bg);
-    Scene::paintAll (g, canvas.toFloat().reduced (24.0f * s), view.lanes, style);
-
-    if (showFrame)
-    {
-        // El video lo superpone ffmpeg en un lugar fijo; la imagen sí se mueve con el ritmo
-        const auto outer = exportFrameRect (canvas, ! frame.isVideo());
-        const auto inner = outer.reduced (border);
-        g.setColour (juce::Colours::black);
-        g.fillRect (inner);
-        if (frame.getImage().isValid())
-            g.drawImage (frame.getImage(), inner, juce::RectanglePlacement::fillDestination);
-        Scene::drawOrnamentalFrame (g, outer, border, view.style.flash / 0.7f, accentColour());
-    }
-}
-
 //==============================================================================
 void WaveVizEditor::timerCallback()
 {
     updateStyle();
 
-    if (! view.style.frozen)
+    updateFrameVisibility();
+    if ((int) param (proc.apvts, "view") == 2)
+        view.lanes.clear();            // Solo media: sin onda
+    else if (! view.style.frozen)
         gatherLanes();
 
     updateReactive();
     view.repaint();
 
     frame.updateVideo (param (proc.apvts, "videosync") > 0.5f, proc.isHostPlaying(), proc.getHostTimeSeconds());
-
-    recorder.tick();
-    const bool recording = recorder.getState() == VideoRecorder::State::recording;
-    recButton.setButtonText (recording ? "STOP" : "REC");
-    recButton.setColour (juce::TextButton::buttonColourId, recording ? recRed : panelCol.brighter (0.12f));
-    recButton.setColour (juce::TextButton::textColourOffId, recording ? juce::Colours::white : recRed);
-    statusLabel.setText (recorder.getStatusText(), juce::dontSendNotification);
 
     if (++tickCount % 60 == 0)
         refreshReactSources();
@@ -655,8 +589,11 @@ void WaveVizEditor::resized()
 
     area.removeFromTop (4);
     auto row2 = area.removeFromTop (28);
+    viewBox.setBounds (row2.removeFromLeft (140).reduced (2));
+    row2.removeFromLeft (8);
     syncButton.setBounds (row2.removeFromRight (100));
     showFrameButton.setBounds (row2.removeFromRight (74));
+    fillFrameButton.setBounds (row2.removeFromRight (64).reduced (2));
     clearMediaButton.setBounds (row2.removeFromRight (70).reduced (2));
     mediaButton.setBounds (row2.removeFromRight (84).reduced (2));
     row2.removeFromRight (8);
@@ -672,10 +609,6 @@ void WaveVizEditor::resized()
     reactFxBox.setBounds (row3.removeFromLeft (130).reduced (2));
     reactSlider.setBounds (row3.removeFromLeft (150));
     reactSourceBox.setBounds (row3.removeFromLeft (190).reduced (2));
-    row3.removeFromLeft (10);
-    formatBox.setBounds (row3.removeFromLeft (140).reduced (2));
-    recButton.setBounds (row3.removeFromLeft (64).reduced (2));
-    statusLabel.setBounds (row3);
 
     area.removeFromTop (8);
 

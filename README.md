@@ -33,10 +33,14 @@ separadas o todas encimadas.
 - **Imagen de fondo** con opacidad regulable.
 - **Guardar / Cargar estilo** (`.wvstyle`) para usar el mismo look en otros proyectos.
 
+**Marco de media** (video o imagen)
+- Se mueve y se agranda con el mouse; **Llenar** lo hace ocupar toda la visual. El video sigue al DAW.
+- **Estilos**: Ornamental, Líneas, Doble línea, Esquinas, Neón o Sin marco, con **color** y **grosor** a elección (panel Estilo).
+- **Vista**: *Visual + Media*, *Solo visual* o *Solo media*. Así podés tener dos WaveViz distintos:
+  uno con la onda y otro solo con el video.
+
 **Más**
-- **Marco con video o imagen** que se mueve y se agranda, con video sincronizado al DAW.
 - **Reacción al ritmo**: el marco late o tiembla con el kick/808, y todo brilla con cada golpe.
-- **Grabador a mp4**: vertical 9:16, horizontal 16:9 o cuadrado 1:1, con el audio.
 - **Modo Limpio**: oculta los controles para grabar pantalla (doble clic en la visual para volver).
 - Todos los ajustes visuales son **automatizables** desde el DAW y se guardan con el proyecto.
 
@@ -80,14 +84,6 @@ No hace falta instalar nada en tu compu: GitHub compila todo.
 3. Abrí cualquiera de ellas y elegí *All tracks (separate)*.
 
 En FL Studio, dejá apagado "Make bridged" y "Use separate process" en el wrapper (viene así por defecto).
-
-**Grabar a mp4**
-1. Poné WaveViz en el **master** para grabar la mezcla completa.
-2. Elegí el formato, tocá **REC**, dale play y tocá **STOP**. Dejá la ventana abierta mientras graba.
-3. El video aparece en `Escritorio/WaveViz Recordings/`.
-
-Para el mp4 hace falta **ffmpeg** (gratis): en Windows `winget install ffmpeg`, en Mac `brew install ffmpeg`.
-Si no está, la grabación queda guardada y se convierte después con `render.bat` o `render.command`.
 
 ## Compilar en tu compu (opcional)
 

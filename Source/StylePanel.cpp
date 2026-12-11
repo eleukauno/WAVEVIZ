@@ -202,6 +202,39 @@ StylePanel::StylePanel (WaveVizProcessor& p) : proc (p)
     }
     toggles[0]->setTooltip ("Simétrico: espectro desde el centro, onda reflejada");
 
+    // Marco del video/imagen
+    frameTitle.setText ("MARCO DE MEDIA", dontSendNotification);
+    frameTitle.setFont (FontOptions (13.0f, Font::bold));
+    frameTitle.setColour (Label::textColourId, Scene::accent);
+    frameStyleLabel.setText ("Estilo", dontSendNotification);
+    frameWidthLabel.setText ("Grosor", dontSendNotification);
+    for (auto* l : { &frameTitle, &frameStyleLabel, &frameWidthLabel })
+    {
+        if (l != &frameTitle)
+            l->setColour (Label::textColourId, Scene::text);
+        addAndMakeVisible (*l);
+    }
+
+    frameStyleBox.addItemList ({ "Ornamental", "Líneas", "Doble línea", "Esquinas", "Neón", "Sin marco" }, 1);
+    frameStyleBox.setColour (ComboBox::backgroundColourId, panelCol.brighter (0.08f));
+    frameStyleBox.setColour (ComboBox::outlineColourId, Scene::grid);
+    addAndMakeVisible (frameStyleBox);
+    frameStyleAtt = std::make_unique<ComboAtt> (apvts, "framestyle", frameStyleBox);
+
+    frameSwatch = std::make_unique<SwatchButton> ("Color",
+        [this] { return Colour::fromString (proc.apvts.state.getProperty ("frameColour", "ffe9e6ef").toString()); },
+        [this] (Colour c) { proc.apvts.state.setProperty ("frameColour", c.toString(), nullptr); });
+    frameSwatch->setTooltip ("Color del marco del video/imagen");
+    addAndMakeVisible (*frameSwatch);
+
+    frameWidthSlider.setSliderStyle (Slider::LinearHorizontal);
+    frameWidthSlider.setTextBoxStyle (Slider::TextBoxRight, false, 44, 20);
+    frameWidthSlider.setColour (Slider::thumbColourId, Scene::accent);
+    frameWidthSlider.setColour (Slider::trackColourId, Scene::accent.withAlpha (0.5f));
+    frameWidthSlider.setTooltip ("Grosor de las líneas del marco (no afecta al Ornamental)");
+    addAndMakeVisible (frameWidthSlider);
+    frameWidthAtt = std::make_unique<SliderAtt> (apvts, "framewidth", frameWidthSlider);
+
     for (auto* b : { &bgButton, &bgClearButton, &saveButton, &loadButton })
     {
         b->setColour (TextButton::buttonColourId, panelCol.brighter (0.12f));
@@ -246,7 +279,7 @@ const StringArray& StylePanel::styleParamIds()
 {
     static const StringArray ids { "mode", "theme", "colourmode", "glow", "thickness", "bars", "smooth",
                                    "mirror", "grid", "labels", "boxes", "bgopacity", "zoom", "window",
-                                   "reactfx", "react", "color" };
+                                   "reactfx", "react", "color", "framestyle", "framewidth" };
     return ids;
 }
 
@@ -272,7 +305,7 @@ void StylePanel::saveStyle()
                                       e->setAttribute ("value", (double) v->load());
                                   }
 
-                              StringArray props { "trackColour", "bgImagePath" };
+                              StringArray props { "trackColour", "bgImagePath", "frameColour" };
                               for (auto& k : ThemeState::keys())
                                   props.add (k.id);
                               for (auto& pr : props)
@@ -360,6 +393,17 @@ void StylePanel::resized()
         if (i + 1 < toggles.size())
             toggles[i + 1]->setBounds (row);
     }
+    area.removeFromTop (8);
+
+    frameTitle.setBounds (area.removeFromTop (22));
+    row = area.removeFromTop (rowH);
+    frameStyleLabel.setBounds (row.removeFromLeft (54));
+    frameStyleBox.setBounds (row.reduced (0, 2));
+    row = area.removeFromTop (46);
+    frameSwatch->setBounds (row.removeFromLeft (swW));
+    row = row.withSizeKeepingCentre (row.getWidth(), rowH);
+    frameWidthLabel.setBounds (row.removeFromLeft (54).withTrimmedLeft (6));
+    frameWidthSlider.setBounds (row);
     area.removeFromTop (8);
 
     row = area.removeFromTop (rowH);

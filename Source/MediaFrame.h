@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_video/juce_video.h>
+#include "Scene.h"
 
 #ifndef WAVEVIZ_HAS_VIDEO
  #if JUCE_MAC || JUCE_WINDOWS
@@ -30,8 +31,10 @@ public:
 
     std::function<void()> onUserMovedOrResized;
 
-    // Brillo del marco (modo reactivo), 0..1
-    void setGlow (float amount, juce::Colour colour);
+    // Estilo del marco (incluye el brillo del modo reactivo)
+    void setLook (const Scene::FrameLook&);
+    const Scene::FrameLook& getLook() const { return look; }
+    int getBorder() const { return juce::roundToInt (Scene::frameBorder (look, 1.0f)); }
     bool isUserInteracting() const { return dragging || corner.isMouseButtonDown(); }
 
     const juce::Image& getImage() const     { return image; }
@@ -39,23 +42,16 @@ public:
     double getVideoPosition() const;
     double getVideoDuration() const;
 
-    // Dibuja el marco ornamentado en cualquier Graphics (pantalla o exportación).
-    static void drawFrame (juce::Graphics&, juce::Rectangle<float> outer, float borderPx,
-                           float glow, juce::Colour glowColour);
-
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
 
-    static constexpr int border = 16;
-
 private:
     juce::Image image;
     juce::File mediaFile;
-    float glow = 0.0f;
-    juce::Colour glowColour;
+    Scene::FrameLook look;
     bool showingVideo = false;
    #if WAVEVIZ_HAS_VIDEO
     std::unique_ptr<juce::VideoComponent> video;

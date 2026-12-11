@@ -39,7 +39,6 @@ target_sources(WaveViz PRIVATE
     Source/PluginEditor.cpp
     Source/MediaFrame.cpp
     Source/Scene.cpp
-    Source/Recorder.cpp
     Source/StylePanel.cpp
 )
 
