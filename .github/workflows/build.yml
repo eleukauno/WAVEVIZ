@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configurar
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -B build -A x64
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
@@ -54,7 +54,9 @@ jobs:
           cp -R "$A/VST3/WaveViz.vst3"      "$ROOT/Library/Audio/Plug-Ins/VST3/"
           cp -R "$A/AU/WaveViz.component"   "$ROOT/Library/Audio/Plug-Ins/Components/"
           cp -R "$A/Standalone/WaveViz.app" "$ROOT/Applications/"
+          # Firma local (ad-hoc) para que macOS los cargue
           for b in "$ROOT"/Library/Audio/Plug-Ins/*/* "$ROOT/Applications/WaveViz.app"; do codesign --force --deep -s - "$b"; done
+          # Que el instalador no "reubique" los bundles
           pkgbuild --analyze --root "$ROOT" components.plist
           n=$(/usr/libexec/PlistBuddy -c "Print" components.plist | grep -c "BundleIsRelocatable")
           for i in $(seq 0 $((n-1))); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" components.plist; done

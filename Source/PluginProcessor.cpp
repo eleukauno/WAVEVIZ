@@ -197,18 +197,20 @@ bool WaveVizProcessor::startAudioRecording (const juce::File& wavFile)
     stopAudioRecording();
     wavFile.deleteFile();
 
-    auto stream = std::unique_ptr<juce::FileOutputStream> (wavFile.createOutputStream());
+    std::unique_ptr<juce::OutputStream> stream (wavFile.createOutputStream().release());
     if (stream == nullptr)
         return false;
 
     juce::WavAudioFormat wav;
-    auto* writer = wav.createWriterFor (stream.get(), getCurrentSampleRate(), 2, 24, {}, 0);
+    auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}
+                                                  .withSampleRate (getCurrentSampleRate())
+                                                  .withNumChannels (2)
+                                                  .withBitsPerSample (24));
     if (writer == nullptr)
         return false;
 
-    stream.release(); // ahora es del writer
     writerThread.startThread();
-    threadedWriter = std::make_unique<juce::AudioFormatWriter::ThreadedWriter> (writer, writerThread, 32768);
+    threadedWriter = std::make_unique<juce::AudioFormatWriter::ThreadedWriter> (writer.release(), writerThread, 32768);
 
     recordedSamples.store (0);
     const juce::ScopedLock sl (writerLock);
