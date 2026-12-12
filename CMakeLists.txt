@@ -59,3 +59,35 @@ target_link_libraries(WaveViz
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+# ---------------------------------------------------------------------------
+# WaveViz Recorder: app aparte que graba un recuadro de la pantalla (con ffmpeg)
+juce_add_gui_app(WaveVizRecorder
+    PRODUCT_NAME    "WaveViz Recorder"
+    COMPANY_NAME    "Lucas"
+    BUNDLE_ID       com.lucas.wavevizrecorder
+    VERSION         ${PROJECT_VERSION}
+    MICROPHONE_PERMISSION_ENABLED FALSE
+)
+
+target_sources(WaveVizRecorder PRIVATE
+    Recorder/Main.cpp
+    Recorder/RecordBox.cpp
+    Recorder/CaptureEngine.cpp
+    Recorder/ControlPanel.cpp
+)
+
+target_compile_definitions(WaveVizRecorder PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}"
+)
+
+target_link_libraries(WaveVizRecorder
+    PRIVATE
+        juce::juce_gui_extra
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags
+)

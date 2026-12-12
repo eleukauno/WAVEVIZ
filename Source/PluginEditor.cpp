@@ -78,7 +78,11 @@ WaveVizEditor::WaveVizEditor (WaveVizProcessor& p)
         addAndMakeVisible (*l);
     }
 
-    for (auto* b : { &freezeButton, &syncButton, &showFrameButton })
+    recAudioButton.setToggleState ((bool) proc.apvts.state.getProperty ("recAudio", false), juce::dontSendNotification);
+    recAudioButton.setTooltip ("Activalo en el WaveViz del master: la app WaveViz Recorder graba el audio desde acá, sin pérdida");
+    recAudioButton.onClick = [this] { proc.apvts.state.setProperty ("recAudio", recAudioButton.getToggleState(), nullptr); };
+
+    for (auto* b : { &freezeButton, &syncButton, &showFrameButton, &recAudioButton })
     {
         b->setColour (juce::ToggleButton::textColourId, Scene::text);
         b->setColour (juce::ToggleButton::tickColourId, Scene::accent);
@@ -161,7 +165,7 @@ juce::Array<juce::Component*> WaveVizEditor::controls()
     return { &nameEditor, &modeBox, &layoutBox, &colourBox, &reactFxBox, &reactSourceBox,
              &windowSlider, &zoomSlider, &reactSlider, &windowLabel, &zoomLabel, &reactLabel,
              &freezeButton, &syncButton, &showFrameButton, &mediaButton, &clearMediaButton,
-             &styleButton, &cleanButton, &viewBox, &fillFrameButton };
+             &styleButton, &cleanButton, &viewBox, &fillFrameButton, &recAudioButton };
 }
 
 void WaveVizEditor::setCleanMode (bool shouldBeClean)
@@ -612,6 +616,8 @@ void WaveVizEditor::resized()
     reactFxBox.setBounds (row3.removeFromLeft (130).reduced (2));
     reactSlider.setBounds (row3.removeFromLeft (150));
     reactSourceBox.setBounds (row3.removeFromLeft (190).reduced (2));
+    row3.removeFromLeft (16);
+    recAudioButton.setBounds (row3.removeFromLeft (160));
 
     area.removeFromTop (8);
 

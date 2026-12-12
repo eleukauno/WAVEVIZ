@@ -44,12 +44,30 @@ separadas o todas encimadas.
 - **Modo Limpio**: oculta los controles para grabar pantalla (doble clic en la visual para volver).
 - Todos los ajustes visuales son **automatizables** desde el DAW y se guardan con el proyecto.
 
+## WaveViz Recorder (grabar videos)
+
+App aparte que viene con el instalador. Graba **lo que está dentro de un recuadro** de la pantalla, con el
+audio sacado directo de FL, así no carga al DAW ni pierde calidad.
+
+1. En el WaveViz del **master**, prendé **Audio → Recorder**.
+2. Abrí **WaveViz Recorder** y elegí el formato:
+   **Horizontal 1920x1080** (YouTube) o **Vertical 1080x1920** (Reels, TikTok, Historias).
+3. Ubicá el recuadro rosa encima de lo que querés grabar. Lo movés desde la pestaña de arriba y lo agrandás
+   desde los bordes. Adentro es transparente, así que podés seguir usando FL a través del recuadro.
+   Con **Tamaño exacto** queda pixel por pixel; si dice "se agranda", hacelo más grande para que se vea más nítido.
+4. Tocá **REC**, dale play en FL y tocá **STOP** al terminar. El mp4 queda en `Videos/WaveViz`.
+
+- Si hay placa de video (NVIDIA, AMD, Intel o Mac), la usa para grabar y casi no gasta procesador.
+- Si el audio queda corrido respecto de la imagen, corregilo con **Ajuste sync**.
+- Mac: la primera vez pide permiso de **Grabación de pantalla** (Ajustes del Sistema → Privacidad y seguridad),
+  y hace falta ffmpeg (`brew install ffmpeg`). En Windows, ffmpeg ya viene incluido.
+
 ## Instalar
 
 Bajá el instalador desde la página **Releases** del repo:
 
-- **Windows** → `WaveViz-Windows-Setup.exe`. Instala el VST3 en `C:\Program Files\Common Files\VST3\`
-  y, si querés, la app independiente.
+- **Windows** → `WaveViz-Windows-Setup.exe`. Instala el VST3 en `C:\Program Files\Common Files\VST3\`,
+  WaveViz Recorder y, si querés, la app independiente.
 - **Mac** → `WaveViz-macOS.pkg`. Instala VST3, AU y la app. Como no está firmado con cuenta de Apple:
   clic derecho → *Abrir*. Si macOS lo bloquea, andá a *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*.
 

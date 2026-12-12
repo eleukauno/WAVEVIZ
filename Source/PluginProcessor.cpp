@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Scene.h"
+#include "RecorderLink.h"
 
 static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
@@ -94,12 +95,18 @@ WaveVizProcessor::WaveVizProcessor()
     }
 
     auto& reg = WaveVizRegistry::get();
-    const juce::ScopedLock sl (reg.lock);
-    reg.instances.add (this);
+    {
+        const juce::ScopedLock sl (reg.lock);
+        reg.instances.add (this);
+    }
+    startTimer (100);
 }
 
 WaveVizProcessor::~WaveVizProcessor()
 {
+    stopTimer();
+    if (linkRecording)
+        RecorderLink::write (RecorderLink::ackFile(), "stopped\n" + linkId);
     stopAudioRecording();
     writerThread.stopThread (2000);
 
@@ -234,6 +241,44 @@ void WaveVizProcessor::stopAudioRecording()
         activeWriter = nullptr;
     }
     threadedWriter.reset(); // escribe lo pendiente y cierra el archivo
+}
+
+void WaveVizProcessor::timerCallback()
+{
+    const bool enabled = (bool) apvts.state.getProperty ("recAudio", false);
+    if (! enabled && ! linkRecording)
+        return;
+
+    const auto cmd = RecorderLink::readLines (RecorderLink::controlFile());
+    if (cmd.size() < 2)
+        return;
+
+    if (cmd[0] == "start" && cmd.size() >= 4 && enabled && ! linkRecording && cmd[1] != linkId)
+    {
+        linkId = cmd[1];
+
+        // Ignorar pedidos viejos (por ejemplo, si el Recorder se cerró de golpe)
+        if (std::abs (juce::Time::currentTimeMillis() - cmd[3].getLargeIntValue()) > 10000)
+            return;
+
+        // Si otra instancia ya lo tomó, no grabamos dos veces
+        const auto ack = RecorderLink::readLines (RecorderLink::ackFile());
+        if (ack.size() >= 2 && ack[0] == "started" && ack[1] == linkId)
+            return;
+
+        if (startAudioRecording (juce::File (cmd[2])))
+        {
+            linkRecording = true;
+            RecorderLink::write (RecorderLink::ackFile(),
+                                 "started\n" + linkId + "\n" + juce::String (juce::Time::currentTimeMillis()));
+        }
+    }
+    else if (cmd[0] == "stop" && linkRecording && cmd[1] == linkId)
+    {
+        stopAudioRecording();
+        linkRecording = false;
+        RecorderLink::write (RecorderLink::ackFile(), "stopped\n" + linkId);
+    }
 }
 
 float WaveVizProcessor::getKickLevel() const

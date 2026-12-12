@@ -80,7 +80,8 @@ private:
     juce::ComboBox modeBox, layoutBox, colourBox, reactFxBox, reactSourceBox, viewBox;
     juce::Slider windowSlider, zoomSlider, reactSlider;
     juce::Label windowLabel, zoomLabel, reactLabel;
-    juce::ToggleButton freezeButton { "Freeze" }, syncButton { "Sync video" }, showFrameButton { "Marco" };
+    juce::ToggleButton freezeButton { "Freeze" }, syncButton { "Sync video" }, showFrameButton { "Marco" },
+                       recAudioButton { "Audio → Recorder" };
     juce::TextButton mediaButton { "Media..." }, clearMediaButton { "Quitar" },
                      styleButton { "Estilo" }, cleanButton { "Limpio" }, fillFrameButton { "Llenar" };
     std::unique_ptr<juce::FileChooser> chooser;

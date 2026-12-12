@@ -22,11 +22,18 @@ jobs:
       - name: Crear instalador
         shell: pwsh
         run: |
+          # ffmpeg para WaveViz Recorder (si no se puede bajar, el Recorder lo pide al abrir)
+          try {
+            Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile ffmpeg.zip
+            Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-x
+            New-Item -ItemType Directory -Force build\ffmpeg | Out-Null
+            Copy-Item (Get-ChildItem ffmpeg-x -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName build\ffmpeg\ffmpeg.exe
+          } catch { Write-Warning "No se pudo bajar ffmpeg: $_" }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           $env:WAVEVIZ_VERSION = "${{ github.ref_type == 'tag' && github.ref_name || '1.0.0' }}".TrimStart('v')
           & $iscc installer\windows.iss
-          Compress-Archive -Path build\WaveViz_artefacts\Release\VST3\WaveViz.vst3, build\WaveViz_artefacts\Release\Standalone\WaveViz.exe -DestinationPath dist\WaveViz-Windows-manual.zip
+          Compress-Archive -Path build\WaveViz_artefacts\Release\VST3\WaveViz.vst3, build\WaveViz_artefacts\Release\Standalone\WaveViz.exe, "build\WaveVizRecorder_artefacts\Release\WaveViz Recorder.exe" -DestinationPath dist\WaveViz-Windows-manual.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -54,8 +61,9 @@ jobs:
           cp -R "$A/VST3/WaveViz.vst3"      "$ROOT/Library/Audio/Plug-Ins/VST3/"
           cp -R "$A/AU/WaveViz.component"   "$ROOT/Library/Audio/Plug-Ins/Components/"
           cp -R "$A/Standalone/WaveViz.app" "$ROOT/Applications/"
+          cp -R "build/WaveVizRecorder_artefacts/Release/WaveViz Recorder.app" "$ROOT/Applications/"
           # Firma local (ad-hoc) para que macOS los cargue
-          for b in "$ROOT"/Library/Audio/Plug-Ins/*/* "$ROOT/Applications/WaveViz.app"; do codesign --force --deep -s - "$b"; done
+          for b in "$ROOT"/Library/Audio/Plug-Ins/*/* "$ROOT"/Applications/*.app; do codesign --force --deep -s - "$b"; done
           # Que el instalador no "reubique" los bundles
           pkgbuild --analyze --root "$ROOT" components.plist
           python3 - <<'PY'
@@ -73,6 +81,7 @@ jobs:
           pkgbuild --root "$ROOT" --component-plist components.plist --identifier com.lucas.waveviz \
                    --version "$VERSION" --install-location / dist/WaveViz-macOS.pkg
           (cd "$A" && zip -qry "$GITHUB_WORKSPACE/dist/WaveViz-macOS-manual.zip" VST3/WaveViz.vst3 AU/WaveViz.component Standalone/WaveViz.app)
+          (cd build/WaveVizRecorder_artefacts/Release && zip -qry "$GITHUB_WORKSPACE/dist/WaveViz-macOS-manual.zip" "WaveViz Recorder.app")
 
       - uses: actions/upload-artifact@v4
         with:

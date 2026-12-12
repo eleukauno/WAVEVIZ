@@ -9,7 +9,8 @@
 // Guarda las últimas ~10 s de audio (L y R) en un buffer circular que cualquier
 // ventana de WaveViz puede leer. Así una sola instancia puede mostrar las
 // formas de onda de todas las pistas por separado.
-class WaveVizProcessor : public juce::AudioProcessor
+class WaveVizProcessor : public juce::AudioProcessor,
+                         private juce::Timer
 {
 public:
     enum Channel { mix = 0, left = 1, right = 2 };
@@ -93,6 +94,11 @@ private:
     juce::CriticalSection writerLock;
     juce::AudioFormatWriter::ThreadedWriter* activeWriter = nullptr;
     std::atomic<juce::int64> recordedSamples { 0 };
+
+    // Enlace con WaveViz Recorder (graba el audio cuando la app lo pide)
+    void timerCallback() override;
+    juce::String linkId;
+    bool linkRecording = false;
     std::atomic<double> currentSampleRate { 44100.0 };
     std::atomic<bool> hostPlaying { false };
     std::atomic<double> hostTimeSeconds { 0.0 };
